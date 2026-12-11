@@ -42,3 +42,12 @@ next-env.d.ts
 
 # runtime data of the blogs (created from the hardcoded list on first run)
 /data/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/.playwright/
+
+# local verification copy of the course tests (not delivered)
+/.local-tests/

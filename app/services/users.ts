@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm"
-import { db } from "../../db"
-import { users } from "../../db/schema"
+import { db } from "@/db"
+import { users } from "@/db/schema"
 
 export const getUsers = async () => db.query.users.findMany()
 
@@ -11,3 +11,6 @@ export const getUserWithBlogs = async (username: string) =>
     where: eq(users.username, username),
     with: { blogs: true },
   })
+
+export const getUserByToken = async (token: string) =>
+  db.query.users.findFirst({ where: eq(users.token, token) })

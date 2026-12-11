@@ -10,15 +10,18 @@ const Users = async () => {
 
   return (
     <section>
-      <h2>Users</h2>
+      <h2 className="text-2xl font-bold mb-4">Users</h2>
 
       {users.length === 0 ? (
         <p>No users to show.</p>
       ) : (
-        <ul>
+        <ul className="space-y-2">
           {users.map((user) => (
-            <li key={user.id}>
-              <Link href={`/users/${encodeURIComponent(user.username)}`}>
+            <li key={user.id} className="border rounded p-3 hover:bg-gray-50">
+              <Link
+                href={`/users/${encodeURIComponent(user.username)}`}
+                className="text-blue-600 hover:underline"
+              >
                 {user.name}
               </Link>
             </li>

@@ -1,6 +1,7 @@
 import { asc, desc, eq, sql } from "drizzle-orm"
-import { db } from "../../db"
-import { blogs } from "../../db/schema"
+import { db } from "@/db"
+import { blogs, readingList } from "@/db/schema"
+import { getCurrentUser } from "./session"
 
 export type Blog = typeof blogs.$inferSelect
 
@@ -16,20 +17,20 @@ export const addBlog = async (
   author: string,
   url: string,
 ): Promise<Blog> => {
-  // The application does not have a login yet, so the blog is assigned to a
-  // random user of the database.
-  const user = await db.query.users.findFirst({
-    orderBy: sql`RANDOM()`,
-  })
+  const user = await getCurrentUser()
 
   if (!user) {
-    throw new Error("there are no users in the database")
+    throw new Error("Not logged in")
   }
 
   const [blog] = await db
     .insert(blogs)
     .values({ title, author, url, userId: user.id })
     .returning()
+
+  // Every blog the user adds goes to their own reading list by default.
+  await db.insert(readingList).values({ userId: user.id, blogId: blog.id })
+
   return blog
 }
 

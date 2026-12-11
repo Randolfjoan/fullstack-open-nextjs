@@ -1,0 +1,22 @@
+# Blogs app
+
+An example application for [Full Stack Open: Next.js](https://courses.mooc.fi/org/uh-cs/courses/full-stack-open-nextjs).
+
+## What you can do
+
+- Read the list of blogs and search them by title.
+- Create a new blog once you are logged in.
+- Like a blog, and see your own reading list in your personal page.
+
+## Getting started
+
+1. Register an account with the registration form.
+2. Log in with the username and the password you chose.
+3. Add the blogs of the other users to your reading list, and mark them as read
+   when you have read them.
+
+## Technical notes
+
+The blogs, the users and the reading lists are stored in a PostgreSQL database
+that is accessed with Drizzle ORM. The authentication is handled by
+NextAuth.js, and the passwords are stored as bcrypt hashes.
