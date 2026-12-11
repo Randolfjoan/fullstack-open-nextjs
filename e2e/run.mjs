@@ -90,6 +90,24 @@ try {
   // 6. A blog that does not exist.
   const response = await page.goto(`${base}/blogs/999`)
   check("an unknown blog answers 404", response.status() === 404, String(response.status()))
+
+  // 7. Users.
+  await page.goto(`${base}/blogs`)
+  await page.click('nav a:text-is("users")')
+  await page.waitForURL(`${base}/users`)
+  const userLinks = await listTitles(page)
+  check("the users page lists the users", userLinks.join("|") === "Randolf Joan", userLinks.join(" | "))
+  await page.click('a:text-is("Randolf Joan")')
+  await page.waitForURL(`${base}/users/randolf`)
+  check("the user page shows the name", (await page.textContent("h2")) === "Randolf Joan")
+  const userBlogs = await listTitles(page)
+  check(
+    "the user page lists the blogs of the user",
+    userBlogs.length === 6 && userBlogs.includes("Next.js notes"),
+    userBlogs.join(" | "),
+  )
+  const unknownUser = await page.goto(`${base}/users/unknown`)
+  check("an unknown user answers 404", unknownUser.status() === 404, String(unknownUser.status()))
 } catch (error) {
   failures += 1
   console.log(`FAIL the run stopped with an error (${error.message})`)

@@ -16,7 +16,20 @@ export const addBlog = async (
   author: string,
   url: string,
 ): Promise<Blog> => {
-  const [blog] = await db.insert(blogs).values({ title, author, url }).returning()
+  // The application does not have a login yet, so the blog is assigned to a
+  // random user of the database.
+  const user = await db.query.users.findFirst({
+    orderBy: sql`RANDOM()`,
+  })
+
+  if (!user) {
+    throw new Error("there are no users in the database")
+  }
+
+  const [blog] = await db
+    .insert(blogs)
+    .values({ title, author, url, userId: user.id })
+    .returning()
   return blog
 }
 

@@ -1,10 +1,11 @@
-// Resets the blogs of the database to the hardcoded list of chapter 2, so
-// that the end to end tests always start from the same state.
+// Resets the users and the blogs of the database to the hardcoded list of
+// chapter 2, so that the end to end tests always start from the same state.
 //
 //   node db/seed.mjs
 //
 // The database is the one of .env.local, the same database the deployed
-// application uses: running this script replaces every blog by the list.
+// application uses: running this script replaces every blog by the list, and
+// every user by the user the blogs belong to.
 
 import * as dotenv from "dotenv"
 import postgres from "postgres"
@@ -49,13 +50,17 @@ if (!process.env.DATABASE_URL) {
   process.exit(1)
 }
 
+const initialUser = { username: "randolf", name: "Randolf Joan" }
+
 const sql = postgres(process.env.DATABASE_URL, { max: 1 })
 
 try {
-  await sql`TRUNCATE TABLE blogs RESTART IDENTITY`
-  await sql`INSERT INTO blogs ${sql(initialBlogs)}`
+  await sql`TRUNCATE TABLE blogs, users RESTART IDENTITY CASCADE`
+  await sql`INSERT INTO users ${sql(initialUser)}`
+  await sql`INSERT INTO blogs ${sql(initialBlogs.map((blog) => ({ ...blog, user_id: 1 })))}`
   const [{ count }] = await sql`SELECT count(*)::int AS count FROM blogs`
-  console.log(`the blogs table has ${count} blogs`)
+  const [{ users }] = await sql`SELECT count(*)::int AS users FROM users`
+  console.log(`the blogs table has ${count} blogs and the users table has ${users} user`)
 } finally {
   await sql.end()
 }

@@ -16,19 +16,24 @@ Server Actions) and PostgreSQL through Drizzle ORM.
 | 6. Search | A form that filters the blogs by title with the URL search parameter `filter` (`/blogs?filter=next`), so the filtered view can be bookmarked and shared |
 | 7. Deploy to Vercel | The application is deployed to Vercel, connected to the GitHub repository |
 | 8. DrizzleORM and a database | The blogs are stored in a PostgreSQL database (Neon, through the Vercel integration) instead of an in-memory list: `db/schema.ts`, `db/index.ts`, `drizzle.config.ts`, the migration in `drizzle/` and the service functions that use the database |
+| 9. Users | The `users` table (`id`, `username`, `name`) and the foreign key `userId` of the `blogs` table, with their migrations; the page `/users` that lists the users, linked from the navigation bar; the user created in Drizzle Studio, to whom the existing blogs are associated |
+| 10. User page | The page `/users/[username]` with the name of the user and the blogs they have added, read with a single Drizzle query: the relations of `db/schema.ts` and the `with` option of `db.query.users.findFirst` |
 
 ```
 app/
   actions/blogs.ts       the Server Actions createBlog and likeBlog
   services/blogs.ts      the reading and writing of the blogs in the database
+  services/users.ts      the reading of the users and of a user with their blogs
   blogs/page.tsx         the list, the order and the search
   blogs/new/page.tsx     the form of a new blog
   blogs/[id]/page.tsx    the page of one blog and the like button
+  users/page.tsx         the list of the users
+  users/[username]/page.tsx  the page of one user and their blogs
   layout.tsx             the navigation bar
 db/
-  schema.ts              the blogs table
+  schema.ts              the users and blogs tables and their relations
   index.ts               the database connection
-  seed.mjs               resets the blogs to the hardcoded list
+  seed.mjs               resets the users and the blogs to the hardcoded list
 drizzle/                 the generated SQL migrations
 drizzle.config.ts        the configuration of Drizzle Kit
 e2e/run.mjs              the end to end checks
@@ -45,7 +50,7 @@ during development:
 npm install
 # create .env.local with DATABASE_URL="postgresql://..."
 npx drizzle-kit migrate   # creates the tables of db/schema.ts
-node db/seed.mjs          # optional: resets the blogs to the hardcoded list
+node db/seed.mjs          # optional: resets the users and the blogs to the hardcoded list
 npm run dev               # http://localhost:3000/blogs
 ```
 
@@ -66,14 +71,15 @@ Vercel the variable is set by the Neon integration of the project.
 3. the end to end tests against the development server
 4. the end to end tests against the production server
 
-The blogs are reset to the hardcoded list in the database before the end to
-end tests of each mode, so every run starts from the same state.
+The users and the blogs are reset to the hardcoded list in the database before
+the end to end tests of each mode, so every run starts from the same state.
 
 The end to end tests use `playwright-core` with the `msedge` channel, so they
 drive the Edge that is already installed on the machine and **no browser is
 downloaded**. They check the list and its order, the page of one blog, the like
 button (including after a reload), the creation of a blog (including after a
-reload), the search and the 404 of an unknown blog.
+reload), the search, the 404 of an unknown blog, the list of the users, the page
+of one user with their blogs and the 404 of an unknown user.
 
 ## Notes and limits
 
@@ -83,9 +89,12 @@ reload), the search and the 404 of an unknown blog.
 - The url of a blog is rendered as a link only when it starts with `http://` or
   `https://`; any other value is shown as text.
 - `node db/seed.mjs` replaces every blog of the database by the five blogs of
-  the hardcoded list. The database of `.env.local` is the same database the
-  deployed application uses, so running it changes what the deployed
-  application shows.
+  the hardcoded list, and every user by the user the blogs belong to
+  (`randolf`, Randolf Joan, created in Drizzle Studio). The database of
+  `.env.local` is the same database the deployed application uses, so running
+  it changes what the deployed application shows.
+- The application does not have a login yet: a blog created with the form is
+  assigned to a random user of the database.
 
 ## Who did what
 
