@@ -48,19 +48,41 @@ const initialBlogs: Blog[] = [
   },
 ]
 
+const copy = (blogs: Blog[]): Blog[] => blogs.map((blog) => ({ ...blog }))
+
 // The blogs are kept in a file instead of in a module level array, so that a
 // blog created by a Server Action is visible to the pages both in development
 // and in production mode, and survives a restart of the server.
 const dataFile = path.join(process.cwd(), "data", "blogs.json")
 
+// A hosting platform runs the Server Components and the Server Actions in
+// serverless functions whose file system is read only: the file cannot be
+// created there. The blogs are then kept in the memory of the function
+// instance, so the list works, but a blog created by a Server Action is only
+// seen by the instance that handled it, and is lost when that instance is shut
+// down. The database of the next exercise replaces both.
+let memoryBlogs: Blog[] | undefined
+
 const writeBlogs = async (blogs: Blog[]): Promise<void> => {
-  await fs.mkdir(path.dirname(dataFile), { recursive: true })
-  const temporary = `${dataFile}.tmp`
-  await fs.writeFile(temporary, `${JSON.stringify(blogs, null, 2)}\n`, "utf-8")
-  await fs.rename(temporary, dataFile)
+  if (memoryBlogs) {
+    memoryBlogs = blogs
+    return
+  }
+  try {
+    await fs.mkdir(path.dirname(dataFile), { recursive: true })
+    const temporary = `${dataFile}.tmp`
+    await fs.writeFile(temporary, `${JSON.stringify(blogs, null, 2)}\n`, "utf-8")
+    await fs.rename(temporary, dataFile)
+  } catch {
+    // The file system is not writable: keep the blogs in memory.
+    memoryBlogs = blogs
+  }
 }
 
 const readBlogs = async (): Promise<Blog[]> => {
+  if (memoryBlogs) {
+    return copy(memoryBlogs)
+  }
   try {
     const blogs: unknown = JSON.parse(await fs.readFile(dataFile, "utf-8"))
     return Array.isArray(blogs) ? (blogs as Blog[]) : []
@@ -70,7 +92,7 @@ const readBlogs = async (): Promise<Blog[]> => {
     }
     // The file does not exist yet: start from the hardcoded list.
     await writeBlogs(initialBlogs)
-    return initialBlogs.map((blog) => ({ ...blog }))
+    return copy(memoryBlogs ?? initialBlogs)
   }
 }
 

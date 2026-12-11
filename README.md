@@ -62,6 +62,11 @@ reload), the search and the 404 of an unknown blog.
   reliable there, because the module can be evaluated more than once, so the
   state lives in a file. The file is not committed (it is in `.gitignore`), and
   the application starts from the hardcoded list on every fresh clone.
+- Where the file system is read only (the serverless functions of a hosting
+  platform), the file cannot be created: the blogs are then kept in the memory
+  of the function instance. The list works, but a blog created by a Server
+  Action is only seen by the instance that handled it, and is lost when that
+  instance is shut down. Chapter 3 replaces the file with a database.
 - The pages that read the blogs are rendered at request time
   (`dynamic = "force-dynamic"`), so the list is never served from a build time
   snapshot.
