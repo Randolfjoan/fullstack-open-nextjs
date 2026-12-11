@@ -6,13 +6,14 @@
 //   3. the end to end tests against the development server
 //   4. the end to end tests against the production server
 //
+// The blogs are reset to the hardcoded list in the database before the end to
+// end tests of each mode, so that every run starts from the same state.
+//
 // The end to end tests need a browser: they use the msedge channel, so the
 // Edge that is already installed on the machine is driven and no browser is
 // downloaded.
 
 import { spawn, spawnSync } from "node:child_process"
-import { rm } from "node:fs/promises"
-import path from "node:path"
 
 const root = process.cwd()
 const port = process.env.PORT ?? "3100"
@@ -57,7 +58,11 @@ const waitForServer = async (timeoutMs = 180_000) => {
 
 const e2e = async (script, label) => {
   console.log(`\n=== end to end tests, ${label} mode ===`)
-  await rm(path.join(root, "data"), { recursive: true, force: true })
+  const seeded = run(process.execPath, ["db/seed.mjs"])
+  if (seeded.status !== 0) {
+    console.error("FAILED: the blogs could not be reset in the database")
+    process.exit(1)
+  }
   const [command, commandArgs] = npmArgs(["run", script, "--", "-p", port])
   const server = spawn(command, commandArgs, { cwd: root, stdio: "ignore" })
   try {
